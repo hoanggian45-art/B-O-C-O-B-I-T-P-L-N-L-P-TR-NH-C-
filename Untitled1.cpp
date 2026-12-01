@@ -1,224 +1,322 @@
 #include <stdio.h>
 #include <string.h>
-#include <math.h>
 
 #define MAX 100
 
 typedef struct {
-    char maSV[10];
     char hoTen[50];
-    float diemCC, diemGK, diemCK;
-    float diemTK;
-    char xepLoai[15];
-} SinhVien;
+    char sdt[11];
+    char email[50];
+    int nhom;
+    int yeuThich;
+} LienHe;
 
-void xoaBoDem(void) {
+void xoaBoDem() {
     int c;
-    while ((c = getchar()) != '\n' && c != EOF);
+    while ((c = getchar()) != '\n' && c != EOF) {
+    }
 }
 
-void docChuoi(const char *nhac, char *s, int size) {
-    printf("%s", nhac);
+void nhapChuoi(char s[], int size) {
     fgets(s, size, stdin);
-    s[strcspn(s, "\n")] = '\0';
+    int len = strlen(s);
+    if (len > 0 && s[len - 1] == '\n') {
+        s[len - 1] = '\0';
+    }
 }
 
-float nhapDiem(const char *ten) {
-    float d;
-    int ok;
-    do {
-        printf("  %s [0-10]: ", ten);
-        ok = scanf("%f", &d);
-        if (ok != 1) {
-            xoaBoDem();
-            printf("  Gia tri khong phai so, nhap lai!\n");
-            d = -1;
-        } else if (d < 0 || d > 10) {
-            printf("  Diem phai nam trong doan [0; 10], nhap lai!\n");
+int kiemTraSDT(char sdt[]) {
+    int i;
+    if (strlen(sdt) != 10) {
+        return 0;
+    }
+    if (sdt[0] != '0') {
+        return 0;
+    }
+    for (i = 0; i < 10; i++) {
+        if (sdt[i] < '0' || sdt[i] > '9') {
+            return 0;
         }
-    } while (d < 0 || d > 10);
-    xoaBoDem();
-    return d;
+    }
+    return 1;
 }
 
-SinhVien *timSV(SinhVien a[], int n, const char *ma) {
-    for (int i = 0; i < n; i++)
-        if (strcmp(a[i].maSV, ma) == 0)
-            return &a[i];
-    return NULL;
+int timSDT(LienHe ds[], int n, char sdt[]) {
+    int i;
+    for (i = 0; i < n; i++) {
+        if (strcmp(ds[i].sdt, sdt) == 0) {
+            return i;
+        }
+    }
+    return -1;
 }
 
-void xepLoai(SinhVien *sv) {
-    float d = sv->diemTK;
-    if (d >= 8.0f)      strcpy(sv->xepLoai, "Gioi");
-    else if (d >= 6.5f) strcpy(sv->xepLoai, "Kha");
-    else if (d >= 5.0f) strcpy(sv->xepLoai, "Trung binh");
-    else if (d >= 4.0f) strcpy(sv->xepLoai, "Yeu");
-    else                strcpy(sv->xepLoai, "Kem");
+char* layTen(char *hoTen) {
+    char *p = strrchr(hoTen, ' ');
+    if (p == NULL) {
+        return hoTen;
+    }
+    return p + 1;
 }
 
-void tinhDiem(SinhVien *sv) {
-    float tk = 0.1f * sv->diemCC + 0.3f * sv->diemGK + 0.6f * sv->diemCK;
-    sv->diemTK = roundf(tk * 100.0f) / 100.0f;
-    xepLoai(sv);
+void inMotLienHe(LienHe lh) {
+    printf("%-25s %-12s %-25s ", lh.hoTen, lh.sdt, lh.email);
+    if (lh.nhom == 1) printf("%-10s", "Gia dinh");
+    else if (lh.nhom == 2) printf("%-10s", "Ban be");
+    else printf("%-10s", "Cong viec");
+    if (lh.yeuThich == 1) printf(" *");
+    printf("\n");
 }
 
-void nhapDS(SinhVien a[], int *n) {
-    int k;
+void inTieuDe() {
+    printf("%-25s %-12s %-25s %-10s YT\n", "Ho ten", "SDT", "Email", "Nhom");
+}
+
+void themLienHe(LienHe ds[], int *n) {
+    LienHe lh;
+    char sdt[50];
+
+    if (*n >= MAX) {
+        printf("Danh ba da day!\n");
+        return;
+    }
+
+    printf("Nhap so dien thoai: ");
+    nhapChuoi(sdt, 50);
+    if (kiemTraSDT(sdt) == 0) {
+        printf("So dien thoai phai co 10 chu so va bat dau bang 0\n");
+        return;
+    }
+    if (timSDT(ds, *n, sdt) != -1) {
+        printf("So dien thoai bi trung!\n");
+        return;
+    }
+    strcpy(lh.sdt, sdt);
+
+    printf("Nhap ho ten: ");
+    nhapChuoi(lh.hoTen, 50);
+    printf("Nhap email: ");
+    nhapChuoi(lh.email, 50);
+
     do {
-        printf("Nhap so sinh vien muon them (toi da %d): ", MAX - *n);
-        if (scanf("%d", &k) != 1) { xoaBoDem(); k = -1; continue; }
+        printf("Nhap nhom (1: Gia dinh, 2: Ban be, 3: Cong viec): ");
+        scanf("%d", &lh.nhom);
         xoaBoDem();
-        if (k < 0 || k > MAX - *n) printf("So luong khong hop le!\n");
-    } while (k < 0 || k > MAX - *n);
+    } while (lh.nhom < 1 || lh.nhom > 3);
 
-    for (int i = 0; i < k; i++) {
-        SinhVien sv;
-        printf("\n--- Sinh vien thu %d ---\n", *n + 1);
-        for (;;) {
-            docChuoi("  Ma SV: ", sv.maSV, sizeof(sv.maSV));
-            if (strlen(sv.maSV) == 0)
-                printf("  Ma SV khong duoc rong!\n");
-            else if (timSV(a, *n, sv.maSV) != NULL)
-                printf("  Ma SV da ton tai, nhap ma khac!\n");
-            else
-                break;
-        }
-        docChuoi("  Ho ten: ", sv.hoTen, sizeof(sv.hoTen));
-        sv.diemCC = nhapDiem("Diem chuyen can");
-        sv.diemGK = nhapDiem("Diem giua ky");
-        sv.diemCK = nhapDiem("Diem cuoi ky");
-        tinhDiem(&sv);
-        a[*n] = sv;
-        (*n)++;
+    do {
+        printf("Yeu thich? (1: co, 0: khong): ");
+        scanf("%d", &lh.yeuThich);
+        xoaBoDem();
+    } while (lh.yeuThich != 0 && lh.yeuThich != 1);
+
+    ds[*n] = lh;
+    (*n)++;
+    printf("Them thanh cong!\n");
+}
+
+void suaLienHe(LienHe ds[], int n) {
+    char sdt[50];
+    int vt;
+
+    printf("Nhap sdt can sua: ");
+    nhapChuoi(sdt, 50);
+    vt = timSDT(ds, n, sdt);
+    if (vt == -1) {
+        printf("Khong tim thay!\n");
+        return;
     }
+
+    printf("Nhap ho ten moi: ");
+    nhapChuoi(ds[vt].hoTen, 50);
+    printf("Nhap email moi: ");
+    nhapChuoi(ds[vt].email, 50);
+    do {
+        printf("Nhap nhom moi (1: Gia dinh, 2: Ban be, 3: Cong viec): ");
+        scanf("%d", &ds[vt].nhom);
+        xoaBoDem();
+    } while (ds[vt].nhom < 1 || ds[vt].nhom > 3);
+    do {
+        printf("Yeu thich? (1: co, 0: khong): ");
+        scanf("%d", &ds[vt].yeuThich);
+        xoaBoDem();
+    } while (ds[vt].yeuThich != 0 && ds[vt].yeuThich != 1);
+    printf("Sua thanh cong!\n");
 }
 
-void inDS(SinhVien a[], int n) {
-    if (n == 0) { printf("Danh sach rong!\n"); return; }
-    printf("\n%-4s %-8s %-25s %6s %6s %6s %6s  %-10s\n",
-           "STT", "Ma SV", "Ho ten", "CC", "GK", "CK", "TK", "Xep loai");
-    printf("-------------------------------------------------------------------------------\n");
-    for (int i = 0; i < n; i++)
-        printf("%-4d %-8s %-25s %6.1f %6.1f %6.1f %6.2f  %-10s\n",
-               i + 1, a[i].maSV, a[i].hoTen,
-               a[i].diemCC, a[i].diemGK, a[i].diemCK,
-               a[i].diemTK, a[i].xepLoai);
-}
-
-void tinhTatCa(SinhVien a[], int n) {
-    for (int i = 0; i < n; i++)
-        tinhDiem(&a[i]);
-    printf("Da tinh diem tong ket va xep loai cho %d sinh vien.\n", n);
-}
-
-void timVaSua(SinhVien a[], int n) {
-    char ma[10];
-    docChuoi("Nhap ma SV can tim: ", ma, sizeof(ma));
-    SinhVien *sv = timSV(a, n, ma);
-    if (sv == NULL) { printf("Khong tim thay sinh vien %s!\n", ma); return; }
-
-    printf("Tim thay: %s - %s | CC=%.1f GK=%.1f CK=%.1f | TK=%.2f (%s)\n",
-           sv->maSV, sv->hoTen, sv->diemCC, sv->diemGK, sv->diemCK,
-           sv->diemTK, sv->xepLoai);
-
-    char c;
-    printf("Ban co muon sua diem? (y/n): ");
-    scanf(" %c", &c);
-    xoaBoDem();
-    if (c == 'y' || c == 'Y') {
-        sv->diemCC = nhapDiem("Diem chuyen can moi");
-        sv->diemGK = nhapDiem("Diem giua ky moi");
-        sv->diemCK = nhapDiem("Diem cuoi ky moi");
-        tinhDiem(sv);
-        printf("Da cap nhat: TK=%.2f, xep loai %s\n", sv->diemTK, sv->xepLoai);
+void xoaLienHe(LienHe ds[], int *n, int viTri) {
+    int i;
+    for (i = viTri; i < *n - 1; i++) {
+        ds[i] = ds[i + 1];
     }
-}
-
-void xoaSV(SinhVien a[], int *n) {
-    char ma[10];
-    docChuoi("Nhap ma SV can xoa: ", ma, sizeof(ma));
-    int vt = -1;
-    for (int i = 0; i < *n; i++)
-        if (strcmp(a[i].maSV, ma) == 0) { vt = i; break; }
-    if (vt == -1) { printf("Khong tim thay sinh vien %s!\n", ma); return; }
-
-    for (int i = vt; i < *n - 1; i++)
-        a[i] = a[i + 1];
     (*n)--;
-    printf("Da xoa sinh vien %s.\n", ma);
 }
 
-void sapXep(SinhVien a[], int n) {
-    for (int i = 0; i < n - 1; i++)
-        for (int j = 0; j < n - 1 - i; j++)
-            if (a[j].diemTK < a[j + 1].diemTK) {
-                SinhVien tmp = a[j];
-                a[j] = a[j + 1];
-                a[j + 1] = tmp;
-            }
-    printf("Da sap xep giam dan theo diem tong ket.\n");
-}
+void xoaTheoSDT(LienHe ds[], int *n) {
+    char sdt[50];
+    int vt;
 
-void thongKe(SinhVien a[], int n) {
-    if (n == 0) { printf("Danh sach rong!\n"); return; }
-    int gioi = 0, kha = 0, tb = 0, yeu = 0, kem = 0;
-    float max = a[0].diemTK;
-
-    for (int i = 0; i < n; i++) {
-        if (strcmp(a[i].xepLoai, "Gioi") == 0)            gioi++;
-        else if (strcmp(a[i].xepLoai, "Kha") == 0)        kha++;
-        else if (strcmp(a[i].xepLoai, "Trung binh") == 0) tb++;
-        else if (strcmp(a[i].xepLoai, "Yeu") == 0)        yeu++;
-        else                                              kem++;
-        if (a[i].diemTK > max) max = a[i].diemTK;
+    printf("Nhap sdt can xoa: ");
+    nhapChuoi(sdt, 50);
+    vt = timSDT(ds, *n, sdt);
+    if (vt == -1) {
+        printf("Khong tim thay!\n");
+        return;
     }
+    xoaLienHe(ds, n, vt);
+    printf("Xoa thanh cong!\n");
+}
 
-    printf("\n== So sinh vien theo loai ==\n");
-    printf("Gioi: %d | Kha: %d | Trung binh: %d | Yeu: %d | Kem: %d\n",
-           gioi, kha, tb, yeu, kem);
+void timKiem(LienHe ds[], int n) {
+    char tuKhoa[50];
+    int i, dem = 0;
 
-    printf("\n== Sinh vien co diem cao nhat (%.2f) ==\n", max);
-    for (int i = 0; i < n; i++)
-        if (a[i].diemTK == max)
-            printf("  %s - %s\n", a[i].maSV, a[i].hoTen);
+    printf("Nhap mot phan ten hoac sdt can tim: ");
+    nhapChuoi(tuKhoa, 50);
 
-    printf("\n== Sinh vien phai hoc lai (Kem) ==\n");
-    int dem = 0;
-    for (int i = 0; i < n; i++)
-        if (strcmp(a[i].xepLoai, "Kem") == 0) {
-            printf("  %s - %s (TK=%.2f)\n", a[i].maSV, a[i].hoTen, a[i].diemTK);
+    for (i = 0; i < n; i++) {
+        if (strstr(ds[i].hoTen, tuKhoa) != NULL || strstr(ds[i].sdt, tuKhoa) != NULL) {
+            if (dem == 0) {
+                inTieuDe();
+            }
+            inMotLienHe(ds[i]);
             dem++;
         }
-    if (dem == 0) printf("  Khong co.\n");
+    }
+    if (dem == 0) {
+        printf("Khong co ket qua!\n");
+    }
 }
 
-int main(void) {
-    SinhVien ds[MAX];
-    int n = 0, chon;
+void sapXep(LienHe ds[], int n) {
+    int i, j;
+    LienHe tam;
+    for (i = 0; i < n - 1; i++) {
+        for (j = 0; j < n - 1 - i; j++) {
+            if (strcmp(layTen(ds[j].hoTen), layTen(ds[j + 1].hoTen)) > 0) {
+                tam = ds[j];
+                ds[j] = ds[j + 1];
+                ds[j + 1] = tam;
+            }
+        }
+    }
+    printf("Da sap xep xong!\n");
+}
+
+void hienThiTatCa(LienHe ds[], int n) {
+    int i;
+    if (n == 0) {
+        printf("Danh ba trong!\n");
+        return;
+    }
+    inTieuDe();
+    for (i = 0; i < n; i++) {
+        inMotLienHe(ds[i]);
+    }
+}
+
+void hienThiTheoNhom(LienHe ds[], int n) {
+    int nhom, i, dem = 0;
 
     do {
-        printf("\n========== QUAN LY DIEM LOP CNTT-K18 ==========\n");
-        printf("1. Nhap danh sach sinh vien\n");
-        printf("2. Hien thi danh sach\n");
-        printf("3. Tinh diem tong ket & xep loai\n");
-        printf("4. Tim kiem / sua diem theo ma\n");
-        printf("5. Xoa sinh vien theo ma\n");
-        printf("6. Sap xep giam dan theo diem TK\n");
-        printf("7. Thong ke\n");
+        printf("Chon nhom (1: Gia dinh, 2: Ban be, 3: Cong viec): ");
+        scanf("%d", &nhom);
+        xoaBoDem();
+    } while (nhom < 1 || nhom > 3);
+
+    for (i = 0; i < n; i++) {
+        if (ds[i].nhom == nhom) {
+            if (dem == 0) {
+                inTieuDe();
+            }
+            inMotLienHe(ds[i]);
+            dem++;
+        }
+    }
+    if (dem == 0) {
+        printf("Nhom nay chua co lien he!\n");
+    }
+}
+
+void hienThiYeuThich(LienHe ds[], int n) {
+    int i, dem = 0;
+    for (i = 0; i < n; i++) {
+        if (ds[i].yeuThich == 1) {
+            if (dem == 0) {
+                inTieuDe();
+            }
+            inMotLienHe(ds[i]);
+            dem++;
+        }
+    }
+    if (dem == 0) {
+        printf("Chua co lien he yeu thich!\n");
+    }
+}
+
+void thongKeNhaMang(LienHe ds[], int n) {
+    int viettel = 0, mobi = 0, vina = 0, vnmobile = 0, gmobile = 0, khac = 0;
+    int i, dau;
+
+    for (i = 0; i < n; i++) {
+        dau = (ds[i].sdt[1] - '0') * 10 + (ds[i].sdt[2] - '0');
+
+        if ((dau >= 32 && dau <= 39) || dau == 86 || dau == 96 || dau == 97 || dau == 98) {
+            viettel++;
+        } else if (dau == 70 || (dau >= 76 && dau <= 79) || dau == 89 || dau == 90 || dau == 93) {
+            mobi++;
+        } else if ((dau >= 81 && dau <= 85) || dau == 88 || dau == 91 || dau == 94) {
+            vina++;
+        } else if (dau == 52 || dau == 56 || dau == 58 || dau == 92) {
+            vnmobile++;
+        } else if (dau == 59 || dau == 99) {
+            gmobile++;
+        } else {
+            khac++;
+        }
+    }
+
+    printf("Viettel      : %d\n", viettel);
+    printf("MobiFone     : %d\n", mobi);
+    printf("VinaPhone    : %d\n", vina);
+    printf("Vietnamobile : %d\n", vnmobile);
+    printf("Gmobile      : %d\n", gmobile);
+    printf("Khac         : %d\n", khac);
+}
+
+int main() {
+    LienHe ds[MAX];
+    int n = 0;
+    int chon;
+
+    do {
+        printf("\n===== DANH BA DIEN THOAI =====\n");
+        printf("1. Them lien he\n");
+        printf("2. Sua lien he\n");
+        printf("3. Xoa lien he\n");
+        printf("4. Tim kiem\n");
+        printf("5. Sap xep theo ten\n");
+        printf("6. Hien thi tat ca\n");
+        printf("7. Hien thi theo nhom\n");
+        printf("8. Hien thi yeu thich\n");
+        printf("9. Thong ke nha mang\n");
         printf("0. Thoat\n");
         printf("Chon: ");
-        if (scanf("%d", &chon) != 1) { xoaBoDem(); chon = -1; }
-        else xoaBoDem();
+        if (scanf("%d", &chon) != 1) {
+            chon = -1;
+        }
+        xoaBoDem();
 
         switch (chon) {
-            case 1: nhapDS(ds, &n);        break;
-            case 2: inDS(ds, n);           break;
-            case 3: tinhTatCa(ds, n);      break;
-            case 4: timVaSua(ds, n);       break;
-            case 5: xoaSV(ds, &n);         break;
-            case 6: sapXep(ds, n);         break;
-            case 7: thongKe(ds, n);        break;
+            case 1: themLienHe(ds, &n); break;
+            case 2: suaLienHe(ds, n); break;
+            case 3: xoaTheoSDT(ds, &n); break;
+            case 4: timKiem(ds, n); break;
+            case 5: sapXep(ds, n); break;
+            case 6: hienThiTatCa(ds, n); break;
+            case 7: hienThiTheoNhom(ds, n); break;
+            case 8: hienThiYeuThich(ds, n); break;
+            case 9: thongKeNhaMang(ds, n); break;
             case 0: printf("Tam biet!\n"); break;
             default: printf("Lua chon khong hop le!\n");
         }
